@@ -157,34 +157,67 @@ items.sort((a, b) => b.published.localeCompare(a.published));
 items.length = Math.min(items.length, MAX_TOTAL);
 
 // Trhy: aktuální hodnota, změna za den a za měsíc a průběh za měsíc (Yahoo Finance, bez klíče).
-async function quote(m) {
-  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(m.sym)}?range=1mo&interval=1d`;
-  const res = await fetch(u, {
-    headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", accept: "application/json" },
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const r = (await res.json()).chart?.result?.[0];
-  const closes = (r?.indicators?.quote?.[0]?.close || []).filter((x) => typeof x === "number" && x > 0);
-  const price = r?.meta?.regularMarketPrice ?? closes.at(-1);
+// Yahoo omezuje počet dotazů, proto nejdřív zkusíme všechny trhy jedním dotazem
+// a chybějící pak stahujeme po jednom, s pauzou a opakováním.
+const YH = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", accept: "application/json" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function yahoo(path) {
+  let last;
+  for (const [i, host] of ["query1", "query2", "query1", "query2"].entries()) {
+    if (i) await sleep(2000 * i);
+    try {
+      const res = await fetch(`https://${host}.finance.yahoo.com${path}`, { headers: YH, signal: AbortSignal.timeout(15000) });
+      if (res.ok) return await res.json();
+      last = new Error(`HTTP ${res.status}`);
+      if (res.status !== 429 && res.status < 500) break;
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+function toMarket(m, closesRaw, livePrice, time) {
+  const closes = (closesRaw || []).filter((x) => typeof x === "number" && x > 0);
+  const price = livePrice ?? closes.at(-1);
   if (!price || closes.length < 3) throw new Error("málo dat");
-  const prev = closes.at(-2);
+  // Poslední denní svíčka je poslední obchodní den; změna za den se počítá proti zavření den předtím.
+  const before = closes.at(-2);
   const round = (x) => Number(x.toPrecision(6));
   return {
     ...m, price: round(price),
-    chg: Number(((price / prev - 1) * 100).toFixed(2)),
+    chg: Number(((price / before - 1) * 100).toFixed(2)),
     chg1m: Number(((price / closes[0] - 1) * 100).toFixed(2)),
     spark: closes.map(round),
-    time: r.meta?.regularMarketTime ? new Date(r.meta.regularMarketTime * 1000).toISOString() : undefined,
+    time: time ? new Date(time * 1000).toISOString() : undefined,
   };
 }
+const fromChart = (m, r) => toMarket(m, r?.indicators?.quote?.[0]?.close, r?.meta?.regularMarketPrice, r?.meta?.regularMarketTime);
+async function quotes(defs) {
+  const got = new Map();
+  try {
+    const j = await yahoo(`/v8/finance/spark?symbols=${defs.map((m) => encodeURIComponent(m.sym)).join(",")}&range=1mo&interval=1d`);
+    for (const m of defs) {
+      try {
+        const r = j.spark?.result?.find((x) => x.symbol === m.sym)?.response?.[0];
+        got.set(m.id, r ? fromChart(m, r) : toMarket(m, j[m.sym]?.close, undefined, j[m.sym]?.timestamp?.at(-1)));
+      } catch {}
+    }
+  } catch (e) { console.log(`  hromadný dotaz na trhy selhal (${e.message}), zkouším po jednom`); }
+  for (const m of defs.filter((m) => !got.has(m.id))) {
+    try {
+      const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(m.sym)}?range=1mo&interval=1d`);
+      got.set(m.id, fromChart(m, j.chart?.result?.[0]));
+    } catch (e) { console.log(`✗ trh ${m.name} – ${e.message}`); }
+    await sleep(800);
+  }
+  return got;
+}
 const marketDefs = JSON.parse(await fs.readFile(new URL("markets.json", ROOT), "utf8"));
-const mres = await Promise.allSettled(marketDefs.map(quote));
-mres.forEach((r, i) => r.status === "rejected" && console.log(`✗ trh ${marketDefs[i].name} – ${r.reason?.message}`));
+const got = await quotes(marketDefs);
 const prevMarkets = new Map((prev.markets || []).map((m) => [m.id, m]));
-// Když se nějaký trh nepodaří načíst, ponecháme poslední známou hodnotu.
-const markets = marketDefs.map((m, i) => (mres[i].status === "fulfilled" ? mres[i].value : prevMarkets.get(m.id))).filter(Boolean);
-console.log(`Trhy: ${mres.filter((r) => r.status === "fulfilled").length}/${marketDefs.length}`);
+// Když se nějaký trh nepodaří načíst, ponecháme poslední známou hodnotu (nejvýš den starou).
+const markets = marketDefs
+  .map((m) => got.get(m.id) || (prevMarkets.get(m.id) && Date.now() - new Date(prev.generated) < 864e5 ? { ...prevMarkets.get(m.id), ...m } : null))
+  .filter(Boolean);
+console.log(`Trhy: ${got.size}/${marketDefs.length} čerstvě, ${markets.length} celkem`);
 
 let digest = prev.digest;
 if (process.env.ANTHROPIC_API_KEY) {
