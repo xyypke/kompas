@@ -1,8 +1,9 @@
 [
   {
     "id": "spx",
-    "sym": "^GSPC",
     "name": "S&P 500",
+    "sym": "^GSPC",
+    "stooq": "^spx",
     "unit": "b.",
     "term": "burzovni-index",
     "d": "Index 500 největších amerických firem. Nejsledovanější měřítko nálady na akciových trzích celého světa.",
@@ -16,8 +17,9 @@
   },
   {
     "id": "ndx",
-    "sym": "^IXIC",
     "name": "Nasdaq",
+    "sym": "^IXIC",
+    "stooq": "^ndq",
     "unit": "b.",
     "term": "burzovni-index",
     "d": "Index americké burzy Nasdaq, na které jsou hlavně technologické firmy – Apple, Microsoft, Nvidia a další.",
@@ -28,8 +30,9 @@
   },
   {
     "id": "dax",
-    "sym": "^GDAXI",
     "name": "DAX",
+    "sym": "^GDAXI",
+    "stooq": "^dax",
     "unit": "b.",
     "term": "burzovni-index",
     "d": "Index 40 největších německých firem, třeba Siemensu, SAP nebo Volkswagenu.",
@@ -42,8 +45,9 @@
   },
   {
     "id": "btc",
-    "sym": "BTC-USD",
     "name": "Bitcoin",
+    "sym": "BTC-USD",
+    "coinbase": "BTC-USD",
     "unit": "$",
     "term": "bitcoin",
     "d": "Cena jednoho bitcoinu v dolarech. Obchoduje se nonstop, i o víkendech.",
@@ -55,8 +59,9 @@
   },
   {
     "id": "eth",
-    "sym": "ETH-USD",
     "name": "Ethereum",
+    "sym": "ETH-USD",
+    "coinbase": "ETH-USD",
     "unit": "$",
     "term": "ethereum",
     "d": "Cena jednoho etheru, mince sítě Ethereum, v dolarech.",
@@ -68,8 +73,9 @@
   },
   {
     "id": "gold",
-    "sym": "GC=F",
     "name": "Zlato",
+    "sym": "GC=F",
+    "stooq": "xauusd",
     "unit": "$",
     "term": "komodity",
     "d": "Cena trojské unce zlata (31,1 gramu) v dolarech.",
@@ -82,8 +88,9 @@
   },
   {
     "id": "brent",
-    "sym": "BZ=F",
     "name": "Ropa Brent",
+    "sym": "BZ=F",
+    "stooq": "cb.f",
     "unit": "$",
     "term": "komodity",
     "d": "Cena barelu (159 litrů) severomořské ropy Brent, podle které se řídí ceny ropy v Evropě.",
@@ -99,8 +106,12 @@
   },
   {
     "id": "eurczk",
-    "sym": "EURCZK=X",
     "name": "EUR/CZK",
+    "sym": "EURCZK=X",
+    "fx": [
+      "EUR",
+      "CZK"
+    ],
     "unit": "Kč",
     "term": "menovy-kurz",
     "d": "Kolik korun stojí jedno euro. Když číslo klesá, koruna posiluje.",
@@ -113,8 +124,12 @@
   },
   {
     "id": "usdczk",
-    "sym": "USDCZK=X",
     "name": "USD/CZK",
+    "sym": "USDCZK=X",
+    "fx": [
+      "USD",
+      "CZK"
+    ],
     "unit": "Kč",
     "term": "menovy-kurz",
     "d": "Kolik korun stojí jeden americký dolar.",

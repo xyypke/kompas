@@ -217,7 +217,7 @@
       <p class="ex"><b>Jak číst čísla:</b> ${pct(m.chg)} znamená, že ${m.chg >= 0 ? "hodnota od předchozího dne stoupla" : "hodnota od předchozího dne klesla"} o ${num(Math.abs(m.chg), 2)} %. Za poslední měsíc ${m.chg1m >= 0 ? "stoupla" : "klesla"} o ${num(Math.abs(m.chg1m), 2)} %.${m.unit === "Kč" ? " U kurzu platí: když číslo klesá, koruna posiluje." : ""}</p>
       ${g ? `<h3>Pojem k tomu</h3><button class="explain" data-term="${g.id}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span></button>` : ""}
       ${news.length ? `<h3>Související zprávy</h3><ul>${news.map((i) => `<li><button class="lnk" data-story="${esc(i.id)}">${esc(titleOf(i))}</button></li>`).join("")}</ul>` : ""}
-      <p class="src">Data: Yahoo Finance, mohou být o několik minut zpožděná. Nejde o investiční doporučení.</p>`);
+      <p class="src">Data: ${esc(m.via || "Yahoo Finance")}${m.via === "ECB" ? " (referenční kurz, jednou denně)" : ", mohou být zpožděná"}. Nejde o investiční doporučení.</p>`);
   };
 
   // ---------- výukové cesty „Základy“ ----------
