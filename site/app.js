@@ -17,6 +17,7 @@
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   const S = {
+    markets: [],
     items: [],
     byId: new Map(),
     data: null,
@@ -50,6 +51,20 @@
     g.cs = rx(g.a.filter((a) => a.startsWith("=")).map((a) => a.slice(1)), "u");
   }
   const GID = Object.fromEntries(GL.map((g) => [g.id, g]));
+  const PATHS = (window.PATHS || []).map((p) => ({ ...p, ids: p.ids.filter((id) => GID[id]) }));
+  const pathFor = (cat) => PATHS.findIndex((p) => p.c === cat);
+  const pathDone = (p) => p.ids.filter((id) => S.learned.has(id)).length;
+  // Související pojmy: sousedé ve výukové cestě a pojmy, které se ve zprávách objevují spolu s tímto.
+  const relatedTo = (g) => {
+    const out = new Set();
+    for (const p of PATHS) { const i = p.ids.indexOf(g.id); if (i >= 0) [p.ids[i - 1], p.ids[i + 1]].forEach((x) => x && out.add(x)); }
+    const co = {};
+    for (const it of S.items) { const ts = termsFor(it); if (ts.includes(g)) ts.forEach((x) => x !== g && (co[x.id] = (co[x.id] || 0) + 1)); }
+    Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([id]) => out.add(id));
+    GL.filter((x) => x.c === g.c && x !== g).slice(0, 6).forEach((x) => out.size < 5 && out.add(x.id));
+    out.delete(g.id);
+    return [...out].slice(0, 5).map((id) => GID[id]);
+  };
   const termsFor = (it) => {
     if (it._t) return it._t;
     const text = [it.title, it.summary, it.title_cs, it.summary_cs].join(" ");
@@ -158,6 +173,70 @@
       <span class="lm">${sourcesLabel(it)} · ${ago(it.published)}${langTag(it) ? " · " + langTag(it) : ""}</span>
     </button>`;
 
+  // ---------- trhy ----------
+  const num = (x, d) => x.toLocaleString("cs-CZ", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const price = (m) => {
+    const d = m.price >= 1000 ? 0 : 2;
+    return m.unit === "b." ? num(m.price, d) : `${num(m.price, d)} ${esc(m.unit)}`;
+  };
+  const pct = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${num(Math.abs(x), 2)} %`;
+  const dir = (x) => (x > 0.005 ? "up" : x < -0.005 ? "down" : "flat");
+  const spark = (vals, w, h, area) => {
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+    const pts = vals.map((v, i) => [(i / (vals.length - 1)) * w, h - 2 - ((v - lo) / span) * (h - 4)]);
+    const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${area ? `<path class="area" d="${d}L${w} ${h}L0 ${h}Z"/>` : ""}<path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+  };
+  const marketStrip = (cats) => {
+    const ms = S.markets.filter((m) => !cats || cats.includes(m.term === "bitcoin" || m.term === "ethereum" ? "krypto" : "trhy"));
+    if (!ms.length) return "";
+    return `<div class="mkts">${ms.map((m) => `<button class="mkt ${dir(m.chg)}" data-market="${esc(m.id)}" title="${esc(m.d)}">
+        <span class="mn">${esc(m.name)}</span><span class="mv">${price(m)}</span>
+        <span class="mc">${m.chg > 0 ? "▲" : m.chg < 0 ? "▼" : "•"} ${pct(m.chg)}</span>
+        <span class="sp ${dir(m.chg1m)}">${spark(m.spark, 100, 28)}</span>
+      </button>`).join("")}</div>
+      <p class="hint">Procento ukazuje změnu od předchozího dne, křivka vývoj za poslední měsíc. Klikni na trh a dozvíš se, co znamená a proč se hýbe.</p>`;
+  };
+  const marketNews = (m) => {
+    const re = rx(m.kw || [m.name], "iu");
+    return S.items.filter((i) => re.test(titleOf(i) + " " + i.title)).sort((a, b) => score(b) - score(a)).slice(0, 5);
+  };
+  const openMarket = (id) => {
+    const m = S.markets.find((x) => x.id === id);
+    if (!m) return;
+    const g = GID[m.term];
+    const lo = Math.min(...m.spark), hi = Math.max(...m.spark);
+    const news = marketNews(m);
+    openSheet(`<p class="kick"><span class="dot" style="--c:${CAT.trhy.color}"></span><span class="cat">Trhy právě teď</span>${m.time ? `<span>stav ${esc(ago(m.time))}</span>` : ""}</p>
+      <h2 id="sheetTitle">${esc(m.name)}</h2>
+      <p class="mbig"><b>${price(m)}</b> <span class="${dir(m.chg)}">${pct(m.chg)} za den</span> <span class="${dir(m.chg1m)}">${pct(m.chg1m)} za měsíc</span></p>
+      <div class="chart ${dir(m.chg1m)}">${spark(m.spark, 300, 110, true)}<span class="hi">max ${price({ ...m, price: hi })}</span><span class="lo">min ${price({ ...m, price: lo })}</span></div>
+      <p class="axis"><span>před měsícem</span><span>dnes</span></p>
+      <h3>Co to je</h3><p>${esc(m.d)}</p>
+      <h3>Proč se hýbe</h3><p>${esc(m.why)}</p>
+      <p class="ex"><b>Jak číst čísla:</b> ${pct(m.chg)} znamená, že ${m.chg >= 0 ? "hodnota od předchozího dne stoupla" : "hodnota od předchozího dne klesla"} o ${num(Math.abs(m.chg), 2)} %. Za poslední měsíc ${m.chg1m >= 0 ? "stoupla" : "klesla"} o ${num(Math.abs(m.chg1m), 2)} %.${m.unit === "Kč" ? " U kurzu platí: když číslo klesá, koruna posiluje." : ""}</p>
+      ${g ? `<h3>Pojem k tomu</h3><button class="explain" data-term="${g.id}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span></button>` : ""}
+      ${news.length ? `<h3>Související zprávy</h3><ul>${news.map((i) => `<li><button class="lnk" data-story="${esc(i.id)}">${esc(titleOf(i))}</button></li>`).join("")}</ul>` : ""}
+      <p class="src">Data: Yahoo Finance, mohou být o několik minut zpožděná. Nejde o investiční doporučení.</p>`);
+  };
+
+  // ---------- výukové cesty „Základy“ ----------
+  const dots = (p) => `<span class="pdots">${p.ids.map((id) => `<i class="${S.learned.has(id) ? "on" : ""}"></i>`).join("")}</span>`;
+  const pathCard = (pi, small) => {
+    const p = PATHS[pi];
+    if (!p) return "";
+    const c = CAT[p.c];
+    const k = pathDone(p);
+    const next = p.ids.find((id) => !S.learned.has(id)) || p.ids[0];
+    const label = k === 0 ? "Začít" : k === p.ids.length ? "Zopakovat" : "Pokračovat";
+    return `<button class="path${small ? " small" : ""}${k === p.ids.length ? " done" : ""}" style="--c:${c.color}" data-term="${next}" data-path="${pi}">
+        <span class="pk">${k === p.ids.length ? "Hotovo ✓" : `Základy · ${esc(c.name)}`}</span>
+        <b>${esc(p.t)}</b>
+        <span class="pm">${plural(p.ids.length, "pojem", "pojmy", "pojmů")} · asi ${Math.max(2, Math.round(p.ids.length * 0.7))} min</span>
+        <span class="pf">${dots(p)}<span class="go">${label} →</span></span>
+      </button>`;
+  };
+
   // ---------- Přehled dne ----------
   const greet = () => { const h = new Date().getHours(); return h < 10 ? "Dobré ráno" : h < 18 ? "Dobrý den" : "Dobrý večer"; };
   const renderBrief = () => {
@@ -192,7 +271,11 @@
 
     $("#viewTitle").textContent = greet();
     $("#meta").innerHTML = `${esc(new Date().toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" }))} · ${fresh ? `<b>${plural(fresh, "nová zpráva", "nové zprávy", "nových zpráv")}</b> od minulé návštěvy · ` : ""}přehled na ${minutes} minut čtení`;
+    const dg = (S.data?.digest?.points || []).filter((p) => S.byId.has(p.id));
+    const paths = PATHS.map((p, i) => (set.has(p.c) && pathDone(p) < p.ids.length ? i : -1)).filter((i) => i >= 0).slice(0, 3);
     $("#list").innerHTML = !lead ? `<p class="empty">Zprávy se zatím nenačetly.</p>` : `
+      ${dg.length >= 3 ? `<section class="digest"><h2 class="sec">Dnešek ve zkratce</h2><ol>${dg.map((p) => `<li><button class="lnk" data-story="${esc(p.id)}">${esc(p.text)}</button></li>`).join("")}</ol></section>` : ""}
+      ${S.markets.length && (set.has("trhy") || set.has("krypto") || set.has("ekonomika")) ? `<h2 class="sec">Trhy právě teď</h2>${marketStrip()}` : ""}
       <h2 class="sec">Hlavní zprávy</h2>
       <div class="tops">
         <article class="top lead-top${lead.img ? " has-img" : ""}" data-story="${esc(lead.id)}" tabindex="0" role="button">
@@ -209,6 +292,7 @@
             ${kick(it)}<h3>${esc(titleOf(it))}</h3>${sumOf(it) ? `<p class="sum clamp">${esc(sumOf(it))}</p>` : ""}
           </article>`).join("")}
       </div>
+      ${paths.length ? `<h2 class="sec">Základy za 5 minut</h2><p class="hint">Krátké kurzy, po kterých budeš zprávám rozumět mnohem líp. Pojmy jdou po sobě, od nejjednodušších.</p><div class="paths">${paths.map((i) => pathCard(i)).join("")}</div>` : ""}
       <h2 class="sec">Podle témat</h2>
       <div class="topics">${boxes}</div>`;
     $("#more").hidden = true;
@@ -236,7 +320,13 @@
     if (!xs.length) {
       html = `<p class="empty">${v === "ulozene" ? "Zatím nemáš nic uloženého. U každé zprávy najdeš tlačítko „Uložit“ – hodí se na pozdější čtení." : S.items.length ? "Nic tu nenacházím. Zkus jiné hledání nebo přidej témata přes „Moje témata“." : "Zprávy se zatím nenačetly."}</p>`;
     }
-    $("#list").innerHTML = `<div class="${compact ? "lines" : "cards-list"}">${html}</div>`;
+    let pre = "";
+    if (CAT[v] && !S.q) {
+      const pi = pathFor(v);
+      if (pi >= 0 && pathDone(PATHS[pi]) < PATHS[pi].ids.length) pre += `<div class="pathrow"><p>Nový v tématu ${esc(CAT[v].name)}? Projdi nejdřív základy.</p>${pathCard(pi, true)}</div>`;
+      if (v === "trhy" || v === "krypto") pre = marketStrip([v]) + pre;
+    }
+    $("#list").innerHTML = `${pre}<div class="${compact ? "lines" : "cards-list"}">${html}</div>`;
     $("#more").hidden = xs.length <= S.shown;
     if (S.data) {
       const ok = S.data.sources.filter((s) => s.ok).length;
@@ -246,7 +336,7 @@
 
   const renderGlossary = () => {
     const q = norm(S.q);
-    $("#list").innerHTML = `<div class="gl">${CATS.map((c) => {
+    $("#list").innerHTML = `${q ? "" : `<h2 class="sec">Výukové cesty</h2><p class="hint">Nevíš, kde začít? Projdi pojmy jednoho tématu postupně, krok za krokem.</p><div class="paths">${PATHS.map((_, i) => pathCard(i)).join("")}</div>`}<div class="gl">${CATS.map((c) => {
       const gs = GL.filter((g) => g.c === c.id && (!q || norm(g.t + " " + g.d).includes(q)));
       if (!gs.length) return "";
       const k = GL.filter((g) => g.c === c.id && S.learned.has(g.id)).length;
@@ -363,22 +453,35 @@
       ${it.title_cs && it.title_cs !== it.title ? `<p class="orig">Původní titulek: ${esc(it.title)}</p>` : ""}
       ${sumOf(it) ? `<p class="sum">${esc(sumOf(it))}</p>` : ""}
       ${it.why_cs ? `<p class="why"><b>Proč na tom záleží</b>${esc(it.why_cs)}</p>` : ""}
+      ${it.context_cs ? `<p class="ctx"><b>Souvislosti</b>${esc(it.context_cs)}</p>` : ""}
       ${termsFor(it).length ? `<h3>Pojmy v této zprávě</h3>${termsFor(it).map((g) => `<button class="explain" data-term="${g.id}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span></button>`).join("")}` : ""}
       ${it.also?.length ? `<h3>Píšou o tom také</h3><ul>${it.also.map((a) => `<li><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${esc(a.source)}</a></li>`).join("")}</ul>` : ""}
       <div class="actions"><button class="ghost${isSaved(it.id) ? " on" : ""}" data-save-id="${esc(it.id)}">${isSaved(it.id) ? "Uloženo" : "Uložit na později"}</button>
-        <a class="primary" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener" data-open data-id="${esc(it.id)}">Číst celý článek na ${esc(it.source)}</a></div>`);
+        <a class="primary" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener" data-open data-id="${esc(it.id)}">Číst celý článek na ${esc(it.source)}</a></div>
+      ${pathFor(it.category) >= 0 ? `<h3>Chceš tématu rozumět víc?</h3>${pathCard(pathFor(it.category), true)}` : ""}`);
   };
-  const openTerm = (id) => {
+  const openTerm = (id, pi) => {
     const g = GID[id];
     if (!g) return;
     const c = CAT[g.c];
-    const news = S.items.filter((i) => termsFor(i).includes(g)).slice(0, 5);
+    const news = S.items.filter((i) => termsFor(i).includes(g)).sort((a, b) => score(b) - score(a)).slice(0, 5);
     learn(id);
     renderStats();
-    openSheet(`<p class="kick"><span class="dot" style="--c:${c.color}"></span><span class="cat">${esc(c.name)}</span><span>Slovníček</span></p>
+    const p = pi != null && pi !== "" ? PATHS[pi] : null;
+    const step = p ? p.ids.indexOf(id) : -1;
+    const inPath = step >= 0;
+    const prevId = inPath ? p.ids[step - 1] : null;
+    const nextId = inPath ? p.ids[step + 1] : null;
+    const rel = relatedTo(g);
+    openSheet(`<p class="kick"><span class="dot" style="--c:${c.color}"></span><span class="cat">${esc(c.name)}</span><span>${inPath ? `${esc(p.t)} · krok ${step + 1} z ${p.ids.length}` : "Slovníček"}</span></p>
+      ${inPath ? `<div class="steps" style="--c:${c.color}">${p.ids.map((x, i) => `<i class="${i === step ? "cur" : S.learned.has(x) ? "on" : ""}"></i>`).join("")}</div>` : ""}
       <h2 id="sheetTitle">${esc(g.t)}</h2><p>${esc(g.d)}</p><p class="ex">${esc(g.e)}</p>
       ${news.length ? `<h3>Ve zprávách právě teď</h3><ul>${news.map((i) => `<li><button class="lnk" data-story="${esc(i.id)}">${esc(titleOf(i))}</button></li>`).join("")}</ul>` : ""}
-      <div class="actions"><button class="primary" data-close>Rozumím</button></div>`);
+      ${!inPath && rel.length ? `<h3>Související pojmy</h3><div class="rel">${rel.map((x) => `<button class="chip${S.learned.has(x.id) ? " done" : ""}" data-term="${x.id}">${esc(x.t)}</button>`).join("")}</div>` : ""}
+      ${inPath && !nextId ? `<p class="win"><b>Cesta dokončena!</b> Teď už rozumíš základům tématu ${esc(c.name)}. Zkus si to ověřit v kvízu nebo si přečti zprávy z tohoto tématu.</p>` : ""}
+      <div class="actions">${inPath
+        ? `${prevId ? `<button class="ghost" data-term="${prevId}" data-path="${pi}">← Zpět</button>` : ""}${nextId ? `<button class="primary" data-term="${nextId}" data-path="${pi}">Další: ${esc(GID[nextId].t)} →</button>` : `<a class="primary" href="#${g.c}" data-close>Zprávy z tématu ${esc(c.name)}</a>`}`
+        : `<button class="primary" data-close>Rozumím</button>`}</div>`);
   };
   const closeSheets = () => {
     $("#sheet").hidden = true;
@@ -431,9 +534,10 @@
   };
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-term],[data-story],[data-save],[data-save-id],[data-open],[data-opt],[data-next],[data-close],[data-layout]");
+    const t = e.target.closest("[data-term],[data-market],[data-story],[data-save],[data-save-id],[data-open],[data-opt],[data-next],[data-close],[data-layout]");
     if (!t) { if (e.target.classList.contains("overlay")) closeSheets(); return; }
-    if (t.dataset.term) openTerm(t.dataset.term);
+    if (t.dataset.term) openTerm(t.dataset.term, t.dataset.path);
+    else if (t.dataset.market) openMarket(t.dataset.market);
     else if (t.dataset.story) openStory(t.dataset.story);
     else if (t.hasAttribute("data-save")) { toggleSave(t.closest(".item").dataset.id); refreshMarks(); }
     else if (t.dataset.saveId) { toggleSave(t.dataset.saveId); const on = isSaved(t.dataset.saveId); t.classList.toggle("on", on); t.textContent = on ? "Uloženo" : "Uložit na později"; }
@@ -482,7 +586,7 @@
   // Export do Markdownu: předat všechny zprávy aktuálního pohledu, ne jen první stránku.
   addEventListener("claude:export", (e) => {
     e.detail?.setRows?.("#list", filtered().map((i) => ({
-      Téma: catOf(i).name, Zdroj: i.source, Titulek: titleOf(i), Shrnutí: sumOf(i), "Proč na tom záleží": i.why_cs || "",
+      Téma: catOf(i).name, Zdroj: i.source, Titulek: titleOf(i), Shrnutí: sumOf(i), "Proč na tom záleží": i.why_cs || "", Souvislosti: i.context_cs || "",
       "Další zdroje": (i.also || []).map((a) => a.source).join(", "), Odkaz: i.url, Publikováno: i.published,
     })));
   });
@@ -496,6 +600,7 @@
       S.data = data;
       S.items = (data.items || []).filter((i) => i && i.title && i.id);
       S.byId = new Map(S.items.map((i) => [i.id, i]));
+      S.markets = (data.markets || []).filter((m) => m && m.price && m.spark?.length > 2);
       const note = data.sample ? "Ukázka: tyto zprávy jsou vzorová data pro náhled." : data.note;
       $("#banner").hidden = !note;
       $("#banner").textContent = note || "";

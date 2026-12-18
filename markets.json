@@ -1,0 +1,128 @@
+[
+  {
+    "id": "spx",
+    "sym": "^GSPC",
+    "name": "S&P 500",
+    "unit": "b.",
+    "term": "burzovni-index",
+    "d": "Index 500 největších amerických firem. Nejsledovanější měřítko nálady na akciových trzích celého světa.",
+    "why": "Hýbou s ním výsledky velkých firem, úrokové sazby Fedu a zprávy o americké ekonomice.",
+    "kw": [
+      "S&P 500",
+      "S&P",
+      "Wall Street",
+      "Dow Jones"
+    ]
+  },
+  {
+    "id": "ndx",
+    "sym": "^IXIC",
+    "name": "Nasdaq",
+    "unit": "b.",
+    "term": "burzovni-index",
+    "d": "Index americké burzy Nasdaq, na které jsou hlavně technologické firmy – Apple, Microsoft, Nvidia a další.",
+    "why": "Reaguje silněji než S&P 500 na zprávy z technologií a AI, a proto bývá rozkolísanější.",
+    "kw": [
+      "Nasdaq"
+    ]
+  },
+  {
+    "id": "dax",
+    "sym": "^GDAXI",
+    "name": "DAX",
+    "unit": "b.",
+    "term": "burzovni-index",
+    "d": "Index 40 největších německých firem, třeba Siemensu, SAP nebo Volkswagenu.",
+    "why": "Německo je hlavní obchodní partner Česka – když se daří německým firmám, obvykle to pomáhá i české ekonomice.",
+    "kw": [
+      "DAX",
+      "Frankfurt*",
+      "německ* akci*"
+    ]
+  },
+  {
+    "id": "btc",
+    "sym": "BTC-USD",
+    "name": "Bitcoin",
+    "unit": "$",
+    "term": "bitcoin",
+    "d": "Cena jednoho bitcoinu v dolarech. Obchoduje se nonstop, i o víkendech.",
+    "why": "Cenu ovlivňuje nálada investorů, regulace, úrokové sazby i přílivy peněz do bitcoinových ETF.",
+    "kw": [
+      "bitcoin*",
+      "BTC"
+    ]
+  },
+  {
+    "id": "eth",
+    "sym": "ETH-USD",
+    "name": "Ethereum",
+    "unit": "$",
+    "term": "ethereum",
+    "d": "Cena jednoho etheru, mince sítě Ethereum, v dolarech.",
+    "why": "Kromě nálady na krypto trhu ho ovlivňuje, jak moc se síť používá pro DeFi, stablecoiny a aplikace.",
+    "kw": [
+      "ether*",
+      "ETH"
+    ]
+  },
+  {
+    "id": "gold",
+    "sym": "GC=F",
+    "name": "Zlato",
+    "unit": "$",
+    "term": "komodity",
+    "d": "Cena trojské unce zlata (31,1 gramu) v dolarech.",
+    "why": "Zlato je „bezpečný přístav“: zdražuje při nejistotě, válkách a obavách z inflace.",
+    "kw": [
+      "gold",
+      "zlat*",
+      "Gold*"
+    ]
+  },
+  {
+    "id": "brent",
+    "sym": "BZ=F",
+    "name": "Ropa Brent",
+    "unit": "$",
+    "term": "komodity",
+    "d": "Cena barelu (159 litrů) severomořské ropy Brent, podle které se řídí ceny ropy v Evropě.",
+    "why": "Hýbe s ní dění na Blízkém východě, rozhodnutí kartelu OPEC+ i stav světové ekonomiky. Promítá se do cen benzínu a nafty.",
+    "kw": [
+      "ropa",
+      "ropy",
+      "oil",
+      "Brent",
+      "OPEC*",
+      "Öl*"
+    ]
+  },
+  {
+    "id": "eurczk",
+    "sym": "EURCZK=X",
+    "name": "EUR/CZK",
+    "unit": "Kč",
+    "term": "menovy-kurz",
+    "d": "Kolik korun stojí jedno euro. Když číslo klesá, koruna posiluje.",
+    "why": "Kurz ovlivňují hlavně úrokové sazby ČNB a ECB a stav české ekonomiky.",
+    "kw": [
+      "korun*",
+      "ČNB",
+      "euro"
+    ]
+  },
+  {
+    "id": "usdczk",
+    "sym": "USDCZK=X",
+    "name": "USD/CZK",
+    "unit": "Kč",
+    "term": "menovy-kurz",
+    "d": "Kolik korun stojí jeden americký dolar.",
+    "why": "Silný dolar zdražuje v korunách ropu, elektroniku i americké akcie.",
+    "kw": [
+      "dolar*",
+      "dollar*",
+      "korun*"
+    ]
+  }
+]

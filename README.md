@@ -5,15 +5,18 @@ Kompas každou hodinu sám stáhne zprávy z 37 českých i zahraničních zdroj
 ## Co umí
 
 - **Přehled dne**: úvodní stránka s pozdravem, 5 hlavními zprávami a nejdůležitějšími novinkami z každého tématu. Za pár minut víš, co se děje.
+- **Dnešek ve zkratce** (s AI): 3–5 vět o tom nejdůležitějším z dneška, každá vede na konkrétní zprávu. Obnovuje se zhruba každé 3 hodiny.
+- **Trhy právě teď**: S&P 500, Nasdaq, DAX, bitcoin, ethereum, zlato, ropa a kurz koruny vůči euru a dolaru. U každého trhu je změna za den, graf za měsíc, vysvětlení „Co to je“ a „Proč se hýbe“ a související zprávy.
+- **Základy za 5 minut**: ke každému tématu krátká výuková cesta (např. *Investování od nuly*, *Krypto od nuly*), která provede 5–7 pojmy od nejjednodušších. Postup se ukládá.
 - **Slučování stejných zpráv**: když o jedné události píše víc webů, zobrazí se jen jednou se značkou „+3“ a odkazy „Píšou o tom také“. Zprávy, o kterých píše víc zdrojů, se považují za důležitější.
 - **Moje témata**: při první návštěvě si čtenář vybere, co ho zajímá. Přehled i „Moje zprávy“ pak ukazují jen tato témata.
 - **Dva způsoby čtení**: *Podrobně* (shrnutí, „Proč na tom záleží“, obrázek) nebo *Titulky* (rychlý seznam). Řazení podle času nebo důležitosti.
 - **Čtečka uvnitř aplikace**: kliknutím na zprávu se otevře panel se shrnutím, vysvětlením všech pojmů ze zprávy, dalšími zdroji a odkazem na celý článek.
 - **„Nauč se“ u každé zprávy**: pojmy z článku (např. *Halving*, *ETF*, *Inflace*) s krátkým vysvětlením a příkladem z praxe.
 - **Pojem dne, kvíz dne a pokrok**: každý den jeden pojem a tři kvízové otázky. Aplikace počítá sérii dní v řadě a zvládnuté pojmy v každém tématu.
-- **Slovníček**: 57 pojmů ze všech témat na jednom místě, s hledáním.
+- **Slovníček**: 81 pojmů ze všech témat na jednom místě, s hledáním. U každého pojmu najdeš zprávy, ve kterých se právě objevuje, a související pojmy.
 - **Hledání, filtr „Jen česky“, uložené články a štítek „Nové“** u zpráv, které přibyly od minulé návštěvy.
-- **Překlad do češtiny (AI)**: s klíčem k Claude API se každý zahraniční článek (anglický, německý…) přeloží do přirozené češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“ a štítek „Pro začátečníky“. Zavedené anglické výrazy (unicorn, bull market, venture capital…) zůstávají v angličtině. Nejdřív se překládají zprávy, o kterých píše nejvíc zdrojů.
+- **Překlad do češtiny (AI)**: s klíčem k Claude API se každý zahraniční článek (anglický, německý…) přeloží do přirozené češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“, krátké „Souvislosti“ (pozadí pro laika) a štítek „Pro začátečníky“. Zavedené anglické výrazy (unicorn, bull market, venture capital…) zůstávají v angličtině. Nejdřív se překládají zprávy, o kterých píše nejvíc zdrojů.
 
 Nastavení (vybraná témata, pokrok, uložené články) se ukládá jen v prohlížeči čtenáře. Aplikace nemá účty ani databázi, nic nesbírá a je zdarma.
 
@@ -41,6 +44,8 @@ Každý článek se zpracuje jen jednou a při jednom běhu se zpracuje nejvýš
 |---|---|
 | Přidat nebo odebrat zdroj zpráv | `sources.json` (název, téma, jazyk, adresa RSS) |
 | Přidat pojem do slovníčku | `site/glossary.js` |
+| Upravit výukové cesty „Základy“ | `site/glossary.js`, na konci `PATHS` |
+| Přidat nebo odebrat trh (index, měnu, komoditu) | `markets.json` (symbol z Yahoo Finance a vysvětlení) |
 | Barvy, písmo, vzhled | `site/style.css` |
 | Jak často se zprávy stahují | `.github/workflows/update.yml`, řádek `cron` |
 
@@ -55,7 +60,7 @@ npm start        # web poběží na http://localhost:4173
 ## Jak to funguje uvnitř
 
 ```
-sources.json ──► scripts/fetch-news.mjs ──► (scripts/enrich.mjs + Claude, volitelně) ──► site/news.json ──► web (site/)
+sources.json + markets.json ──► scripts/fetch-news.mjs ──► (scripts/enrich.mjs + Claude, volitelně) ──► site/news.json ──► web (site/)
                        ▲
           GitHub Actions každou hodinu
 ```
