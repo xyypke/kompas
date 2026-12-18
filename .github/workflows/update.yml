@@ -1,0 +1,53 @@
+name: Aktualizace zpráv
+
+on:
+  schedule:
+    - cron: "17 * * * *" # každou hodinu
+  workflow_dispatch: # ruční spuštění tlačítkem „Run workflow“
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kompas
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Stáhnout zprávy
+        run: npm run fetch
+        env:
+          # Volitelné: přidej v Settings → Secrets → Actions, pokud chceš české překlady a vysvětlení od AI.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Uložit news.json do repozitáře
+        run: |
+          git config user.name "kompas-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/news.json
+          git diff --cached --quiet || (git commit -m "Aktualizace zpráv" && git push)
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

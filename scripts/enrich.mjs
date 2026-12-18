@@ -1,0 +1,95 @@
+// Volitelné: AI přeloží nové články do češtiny, shrne je jednoduchou řečí
+// a ke každému přidá „Proč na tom záleží". Běží jen když je nastavený ANTHROPIC_API_KEY.
+// Zpracuje jen články, které ještě obohacené nejsou, takže každý článek stojí jen jednou.
+
+import Anthropic from "@anthropic-ai/sdk";
+
+const MODEL = process.env.AI_MODEL || "claude-opus-5-5";
+const MAX_ITEMS = Number(process.env.AI_MAX_ITEMS || 60); // strop na jedno spuštění (hlídá náklady)
+const BATCH = 12;
+// Záložní model při odmítnutí podporují jen některé modely.
+const FALLBACK = /^claude-(opus-5|fable-5|sonnet-5-5)/.test(MODEL);
+
+const SYSTEM = `Jsi redaktor české zpravodajské aplikace Kompas, která má čtenáře bavit a zároveň je něco naučit.
+Dostaneš seznam článků (titulek a krátký výtah, často anglicky). Pro každý článek vrať:
+- title_cs: výstižný český titulek, max. 110 znaků, bez clickbaitu.
+- summary_cs: 1–2 věty jednoduchou češtinou: co se stalo. Odborné pojmy krátce vysvětli v závorce.
+- why_cs: 1 věta, proč by to mělo zajímat běžného člověka (dopad na peníze, práci, každodenní život nebo budoucnost).
+- level: "zacatecnik", pokud článek pochopí i úplný laik, jinak "pokrocily".
+Drž se jen informací z titulku a výtahu, nic si nedomýšlej. Čísla a jména přepiš přesně. Piš věcně, srozumitelně, s lehkostí.
+Vrať záznam pro každé zadané id.`;
+
+const SCHEMA = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          title_cs: { type: "string" },
+          summary_cs: { type: "string" },
+          why_cs: { type: "string" },
+          level: { type: "string", enum: ["zacatecnik", "pokrocily"] },
+        },
+        required: ["id", "title_cs", "summary_cs", "why_cs", "level"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["items"],
+  additionalProperties: false,
+};
+
+export async function enrich(items) {
+  const client = new Anthropic();
+  const todo = items.filter((x) => !x.why_cs).slice(0, MAX_ITEMS);
+  console.log(`AI (${MODEL}): obohacuji ${todo.length} nových článků…`);
+  const byId = new Map(items.map((x) => [x.id, x]));
+  let done = 0;
+
+  for (let i = 0; i < todo.length; i += BATCH) {
+    const batch = todo.slice(i, i + BATCH).map(({ id, title, summary, category, source }) => ({ id, category, source, title, summary }));
+    try {
+      const res = await client.beta.messages.create({
+        model: MODEL,
+        max_tokens: 16000,
+        ...(FALLBACK ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
+        output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+        system: SYSTEM,
+        messages: [{ role: "user", content: JSON.stringify(batch) }],
+      });
+      if (res.stop_reason === "refusal") {
+        console.warn(`  dávka ${i / BATCH + 1}: odmítnuto (${res.stop_details?.category ?? "bez kategorie"})`);
+        continue;
+      }
+      if (res.stop_reason === "max_tokens") {
+        console.warn(`  dávka ${i / BATCH + 1}: odpověď byla useknutá, přeskakuji`);
+        continue;
+      }
+      const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+      for (const r of JSON.parse(text).items) {
+        const x = byId.get(r.id);
+        if (!x) continue;
+        Object.assign(x, { title_cs: r.title_cs, summary_cs: r.summary_cs, why_cs: r.why_cs, level: r.level });
+        done++;
+      }
+    } catch (err) {
+      if (err instanceof Anthropic.AuthenticationError) {
+        console.error("  Neplatný ANTHROPIC_API_KEY – AI krok přeskakuji.");
+        return;
+      } else if (err instanceof Anthropic.RateLimitError) {
+        console.warn("  Překročen limit API – zbytek doplním příště.");
+        return;
+      } else if (err instanceof Anthropic.APIError) {
+        console.warn(`  dávka ${i / BATCH + 1}: chyba API ${err.status}: ${err.message}`);
+      } else if (err instanceof SyntaxError) {
+        console.warn(`  dávka ${i / BATCH + 1}: nečitelná odpověď, přeskakuji`);
+      } else {
+        throw err;
+      }
+    }
+  }
+  console.log(`AI: hotovo, obohaceno ${done} článků.`);
+}

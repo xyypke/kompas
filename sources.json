@@ -1,0 +1,29 @@
+[
+  { "name": "CNBC Markets", "category": "trhy", "lang": "en", "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html" },
+  { "name": "MarketWatch", "category": "trhy", "lang": "en", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
+
+  { "name": "CoinDesk", "category": "krypto", "lang": "en", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/" },
+  { "name": "Cointelegraph", "category": "krypto", "lang": "en", "url": "https://cointelegraph.com/rss" },
+  { "name": "Decrypt", "category": "krypto", "lang": "en", "url": "https://decrypt.co/feed" },
+
+  { "name": "Živě.cz", "category": "technologie", "lang": "cs", "url": "https://www.zive.cz/rss/sc-47/" },
+  { "name": "Lupa.cz", "category": "technologie", "lang": "cs", "url": "https://www.lupa.cz/rss/clanky/" },
+  { "name": "The Verge", "category": "technologie", "lang": "en", "url": "https://www.theverge.com/rss/index.xml" },
+  { "name": "Ars Technica", "category": "technologie", "lang": "en", "url": "https://feeds.arstechnica.com/arstechnica/index" },
+
+  { "name": "MIT Technology Review", "category": "ai", "lang": "en", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed" },
+  { "name": "TechCrunch AI", "category": "ai", "lang": "en", "url": "https://techcrunch.com/category/artificial-intelligence/feed/" },
+  { "name": "VentureBeat AI", "category": "ai", "lang": "en", "url": "https://venturebeat.com/category/ai/feed/" },
+
+  { "name": "iROZHLAS Ekonomika", "category": "ekonomika", "lang": "cs", "url": "https://www.irozhlas.cz/rss/irozhlas/section/ekonomika" },
+  { "name": "BBC Business", "category": "ekonomika", "lang": "en", "url": "https://feeds.bbci.co.uk/news/business/rss.xml" },
+  { "name": "The Guardian Business", "category": "ekonomika", "lang": "en", "url": "https://www.theguardian.com/uk/business/rss" },
+
+  { "name": "ScienceDaily", "category": "veda", "lang": "en", "url": "https://www.sciencedaily.com/rss/top/science.xml" },
+  { "name": "NASA", "category": "veda", "lang": "en", "url": "https://www.nasa.gov/news-release/feed/" },
+  { "name": "Space.com", "category": "veda", "lang": "en", "url": "https://www.space.com/feeds/all" },
+
+  { "name": "CzechCrunch", "category": "startupy", "lang": "cs", "url": "https://cc.cz/feed/" },
+  { "name": "TechCrunch Startups", "category": "startupy", "lang": "en", "url": "https://techcrunch.com/category/startups/feed/" },
+  { "name": "Hacker News", "category": "startupy", "lang": "en", "url": "https://hnrss.org/frontpage" }
+]
