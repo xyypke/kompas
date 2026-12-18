@@ -199,14 +199,22 @@ const PROVIDERS = {
     const bars = j.barData?.priceBars || [];
     const num = (v) => Number(String(v ?? "").replace(/,/g, ""));
     const closes = bars.map((b) => num(b.close ?? b.last));
-    let live, prevClose;
+    let live, prevClose, quoteTime;
     try {
       const q = await get(`https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(m.cnbc)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`);
       const f = [q.FormattedQuoteResult?.FormattedQuote].flat()[0];
-      if (f?.last) { live = num(f.last); prevClose = num(f.previous_day_closing) || undefined; }
+      if (f?.last) {
+        live = num(f.last);
+        prevClose = num(f.previous_day_closing) || undefined;
+        quoteTime = Date.parse(f.last_time) || undefined;
+      }
     } catch {}
     if (!bars.length) throw new Error(`žádná data (${JSON.stringify(j).slice(0, 120)})`);
-    return toMarket(m, closes, live, Number(bars.at(-1)?.tradeTimeinMills) || Date.now(), "CNBC", prevClose);
+    // Před otevřením burzy je „poslední cena“ rovna včerejšímu zavření: pak ukážeme změnu za poslední obchodní den.
+    if (live && prevClose && Math.abs(live - prevClose) < 1e-9) prevClose = undefined;
+    // Probíhající obchodní den přidáme do grafu jako poslední bod.
+    if (live && Math.abs(live - closes.at(-1)) > 1e-9 && prevClose && Math.abs(prevClose - closes.at(-1)) < 1e-6 * prevClose) closes.push(live);
+    return toMarket(m, closes, live, quoteTime || Number(bars.at(-1)?.tradeTimeinMills) || Date.now(), "CNBC", prevClose);
   },
   async yahoo(m) {
     for (const host of ["query1", "query2"]) {
