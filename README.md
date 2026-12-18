@@ -4,12 +4,16 @@ Kompas každou hodinu sám stáhne zprávy z 37 českých i zahraničních zdroj
 
 ## Co umí
 
-- **Moje témata**: při první návštěvě si čtenář vybere, co ho zajímá. Pohled „Pro tebe“ pak ukazuje jen tato témata.
-- **„Nauč se“ u každé zprávy**: pod zprávou jsou pojmy z článku (např. *Halving*, *ETF*, *Inflace*). Po kliknutí se otevře krátké vysvětlení s příkladem z praxe a s dalšími aktuálními zprávami na stejné téma.
-- **Pojem dne, kvíz dne a pokrok**: každý den jeden nový pojem a tři kvízové otázky. Aplikace počítá, kolik dní v řadě čtenář kvíz splnil a kolik pojmů už zvládl (celkově i v každém tématu).
-- **Slovníček**: 57 pojmů ze všech témat na jednom místě.
+- **Přehled dne**: úvodní stránka s pozdravem, 5 hlavními zprávami a nejdůležitějšími novinkami z každého tématu. Za pár minut víš, co se děje.
+- **Slučování stejných zpráv**: když o jedné události píše víc webů, zobrazí se jen jednou se značkou „+3“ a odkazy „Píšou o tom také“. Zprávy, o kterých píše víc zdrojů, se považují za důležitější.
+- **Moje témata**: při první návštěvě si čtenář vybere, co ho zajímá. Přehled i „Moje zprávy“ pak ukazují jen tato témata.
+- **Dva způsoby čtení**: *Podrobně* (shrnutí, „Proč na tom záleží“, obrázek) nebo *Titulky* (rychlý seznam). Řazení podle času nebo důležitosti.
+- **Čtečka uvnitř aplikace**: kliknutím na zprávu se otevře panel se shrnutím, vysvětlením všech pojmů ze zprávy, dalšími zdroji a odkazem na celý článek.
+- **„Nauč se“ u každé zprávy**: pojmy z článku (např. *Halving*, *ETF*, *Inflace*) s krátkým vysvětlením a příkladem z praxe.
+- **Pojem dne, kvíz dne a pokrok**: každý den jeden pojem a tři kvízové otázky. Aplikace počítá sérii dní v řadě a zvládnuté pojmy v každém tématu.
+- **Slovníček**: 57 pojmů ze všech témat na jednom místě, s hledáním.
 - **Hledání, filtr „Jen česky“, uložené články a štítek „Nové“** u zpráv, které přibyly od minulé návštěvy.
-- **Překlad do češtiny (AI)**: s klíčem k Claude API se každý zahraniční článek (anglický, německý…) přeloží do přirozené češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“ a štítek „Pro začátečníky“.
+- **Překlad do češtiny (AI)**: s klíčem k Claude API se každý zahraniční článek (anglický, německý…) přeloží do přirozené češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“ a štítek „Pro začátečníky“. Zavedené anglické výrazy (unicorn, bull market, venture capital…) zůstávají v angličtině. Nejdřív se překládají zprávy, o kterých píše nejvíc zdrojů.
 
 Nastavení (vybraná témata, pokrok, uložené články) se ukládá jen v prohlížeči čtenáře. Aplikace nemá účty ani databázi, nic nesbírá a je zdarma.
 

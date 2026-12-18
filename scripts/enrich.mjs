@@ -45,7 +45,11 @@ const SCHEMA = {
 
 export async function enrich(items) {
   const client = new Anthropic();
-  const todo = items.filter((x) => !x.why_cs).slice(0, MAX_ITEMS);
+  // Nejdřív zprávy, o kterých píše nejvíc zdrojů (jsou nejdůležitější), pak nejnovější.
+  const todo = items
+    .filter((x) => !x.why_cs)
+    .sort((a, b) => (b.also?.length || 0) - (a.also?.length || 0) || b.published.localeCompare(a.published))
+    .slice(0, MAX_ITEMS);
   console.log(`AI (${MODEL}): obohacuji ${todo.length} nových článků…`);
   const byId = new Map(items.map((x) => [x.id, x]));
   let done = 0;

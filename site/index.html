@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kompas zprávy</title>
-<meta name="claude:search" content="Kompas je česká čtečka zpráv, která automaticky sbírá novinky z trhů, krypta, technologií, umělé inteligence, ekonomiky, vědy a startupů z několika zdrojů. Čtenář si vybere témata, která ho zajímají, a ke každé zprávě dostane vysvětlení odborných pojmů, pojem dne a krátký denní kvíz. Vypadá jako čistý zpravodajský list s bílým podkladem, výrazným patkovým písmem a červeným akcentem. Podobá se agregátoru zpráv nebo newsletteru typu denní přehled.">
+<meta name="claude:search" content="Kompas je česká čtečka zpráv, která automaticky sbírá novinky z trhů, krypta, technologií, umělé inteligence, ekonomiky, vědy a startupů z několika zdrojů. Úvodní přehled dne ukazuje hlavní zprávy a nejdůležitější novinky z každého tématu; zprávy o stejné události z více webů se slučují. Čtenář si vybere témata, čte zprávy v kompaktních titulcích nebo podrobně, a ke každé dostane vysvětlení odborných pojmů, pojem dne a krátký denní kvíz. Vypadá jako čistý zpravodajský list s bílým podkladem, výrazným patkovým písmem a červeným akcentem. Podobá se agregátoru zpráv nebo newsletteru typu denní přehled.">
 <meta name="description" content="Zprávy z trhů, krypta, technologií, AI a vědy – přehledně, česky a tak, aby ses u toho něco naučil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <div class="wrap bar">
-    <a class="logo" href="#pro-tebe" aria-label="Kompas, domů"><span class="tab">K</span><span>Kompas</span></a>
+    <a class="logo" href="#prehled" aria-label="Kompas, domů"><span class="tab">K</span><span>Kompas</span></a>
     <button id="prefsBtn" class="ghost">Moje témata</button>
   </div>
   <nav class="wrap scroll" id="nav" aria-label="Rubriky"></nav>
@@ -25,15 +25,25 @@
 <main class="wrap grid">
   <section id="feed" aria-live="polite">
     <div class="head">
-      <h1 id="viewTitle">Pro tebe</h1>
+      <h1 id="viewTitle">Přehled</h1>
       <p id="meta" class="meta">Načítám zprávy…</p>
     </div>
-    <div class="tools">
-      <input id="q" type="search" placeholder="Hledat ve zprávách" aria-label="Hledat ve zprávách" autocomplete="off">
-      <select id="lang" aria-label="Jazyk zpráv">
-        <option value="all">Všechny jazyky</option>
-        <option value="cs">Jen česky</option>
-      </select>
+    <div class="tools" id="tools">
+      <input id="q" type="search" placeholder="Hledat ve zprávách" aria-label="Hledat" autocomplete="off">
+      <div class="opts-row" id="feedOpts">
+        <div class="seg" role="group" aria-label="Zobrazení">
+          <button data-layout="list" aria-pressed="true">Podrobně</button>
+          <button data-layout="lines" aria-pressed="false">Titulky</button>
+        </div>
+        <select id="sort" aria-label="Řazení">
+          <option value="new">Nejnovější</option>
+          <option value="top">Nejdůležitější</option>
+        </select>
+        <select id="lang" aria-label="Jazyk zpráv">
+          <option value="all">Všechny jazyky</option>
+          <option value="cs">Jen česky</option>
+        </select>
+      </div>
     </div>
     <div id="list"></div>
     <button id="more" class="more" hidden>Načíst další zprávy</button>
@@ -57,7 +67,7 @@
 
 <footer class="foot-band">
   <div class="wrap">
-    <p><b>Jak Kompas funguje.</b> Každou hodinu automaticky projde zpravodajské zdroje níže, roztřídí zprávy do témat a u každé najde pojmy, které stojí za vysvětlení. Zprávy patří jejich autorům: Kompas ukazuje titulek, krátký výtah a odkaz na originál.</p>
+    <p><b>Jak Kompas funguje.</b> Každou hodinu projde české i zahraniční zpravodajské weby, roztřídí zprávy do témat, sloučí články o stejné události a u každé zprávy najde pojmy, které stojí za vysvětlení. Zprávy patří jejich autorům: Kompas ukazuje titulek, krátký výtah a odkaz na originál.</p>
     <p id="sources" class="src"></p>
   </div>
 </footer>

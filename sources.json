@@ -33,7 +33,7 @@
   {"name": "Phys.org", "category": "veda", "lang": "en", "url": "https://phys.org/rss-feed/"},
   {"name": "CzechCrunch", "category": "startupy", "lang": "cs", "url": "https://cc.cz/feed/"},
   {"name": "TechCrunch Startups", "category": "startupy", "lang": "en", "url": "https://techcrunch.com/category/startups/feed/"},
-  {"name": "Hacker News", "category": "startupy", "lang": "en", "url": "https://hnrss.org/frontpage"},
+  {"name": "Hacker News", "category": "startupy", "lang": "en", "url": "https://hnrss.org/frontpage?points=100"},
   {"name": "Sifted", "category": "startupy", "lang": "en", "url": "https://sifted.eu/feed"},
   {"name": "EU-Startups", "category": "startupy", "lang": "en", "url": "https://www.eu-startups.com/feed/"}
 ]

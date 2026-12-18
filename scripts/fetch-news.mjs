@@ -53,6 +53,32 @@ const normUrl = (u) => {
   }
 };
 const idOf = (u) => crypto.createHash("sha1").update(u).digest("hex").slice(0, 12);
+// Obrázek k článku: media:content / media:thumbnail / enclosure / první <img> v obsahu.
+const imgOf = (it) => {
+  const c = [];
+  const media = [...arr(it["media:content"]), ...arr(it["media:group"]).flatMap((g) => arr(g?.["media:content"]))];
+  for (const m of media) if (m?.["@url"] && (!m["@medium"] || m["@medium"] === "image") && !/\.(mp4|mp3|m3u8)(\?|$)/i.test(m["@url"])) c.push(m["@url"]);
+  for (const m of arr(it["media:thumbnail"])) if (m?.["@url"]) c.push(m["@url"]);
+  for (const e of arr(it.enclosure)) if (e?.["@url"] && /^image\//.test(e["@type"] || "image/")) c.push(e["@url"]);
+  const html = [it["content:encoded"], it.description, it.content, it.summary].map(txt).join(" ");
+  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (m) c.push(m[1]);
+  return c.map((u) => u.replace(/&amp;/g, "&").trim()).find((u) => /^https:\/\//.test(u) && !/(pixel|tracking|feedburner|1x1|spacer)/i.test(u)) || "";
+};
+
+// Slučování stejných událostí z různých zdrojů podle společných slov v titulku.
+const STOP = new Set(("the a an and or of to in on for with at by from as is are was be its it this that after over into new says say said will how why what who more than amid about up out not has have had you your our their his her could would can may just year years week weeks day days today ceo since biggest first jan feb mar apr may jun jul aug sep sept oct nov dec "
+  + "se na je to že ve do za pro po od jak co už při které který která jsou bude jeho její také nebo ale "
+  + "der die das und mit von für ist im den zu auf ein eine nicht sich wie").split(" "));
+const toks = (t) => new Set(t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").split(" ")
+  .filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/(ies|es|s)$/, "")));
+const similar = (a, b) => {
+  let n = 0;
+  for (const w of a) if (b.has(w)) n++;
+  const j = n / (a.size + b.size - n || 1);
+  return (n >= 5 && j >= 0.2) || (n >= 4 && j >= 0.3) || (n >= 3 && j >= 0.35) || (n >= 2 && j >= 0.5);
+};
+
 const normTitle = (t) => t.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 async function load(src) {
@@ -74,7 +100,7 @@ async function load(src) {
         .replace(/^Article URL:.*$/, ""); // Hacker News nemá výtah, jen odkazy
       const d = new Date(txt(it.pubDate ?? it.published ?? it.updated ?? it["dc:date"]));
       const published = isNaN(d) || d > now + 36e5 ? new Date(now).toISOString() : d.toISOString();
-      return { id: idOf(url), title, summary: desc && desc !== title ? trim(desc) : "", url, source: src.name, category: src.category, lang: src.lang, published };
+      return { id: idOf(url), title, summary: desc && desc !== title ? trim(desc) : "", url, img: imgOf(it) || undefined, source: src.name, category: src.category, lang: src.lang, published };
     })
     .filter((x) => x.url && x.title)
     .sort((a, b) => b.published.localeCompare(a.published))
@@ -96,16 +122,37 @@ const old = new Map(prev.items.map((x) => [x.id, x]));
 const cutoff = new Date(Date.now() - MAX_AGE_H * 36e5).toISOString();
 const seenId = new Set();
 const seenTitle = new Set();
-const items = [];
-// Nové verze mají přednost, ale zachováme jim AI obohacení z minula.
+const unique = [];
+// Nové verze mají přednost, ale zachováme jim AI obohacení a seznam dalších zdrojů z minula.
 for (const x of [...fresh, ...prev.items]) {
   const t = normTitle(x.title);
   if (seenId.has(x.id) || seenTitle.has(t) || x.published < cutoff) continue;
   seenId.add(x.id);
   seenTitle.add(t);
   const o = old.get(x.id);
-  items.push(o ? { ...x, title_cs: o.title_cs, summary_cs: o.summary_cs, why_cs: o.why_cs, level: o.level } : x);
+  unique.push(o ? { ...x, title_cs: o.title_cs, summary_cs: o.summary_cs, why_cs: o.why_cs, level: o.level, also: o.also, img: x.img || o.img } : x);
 }
+
+// Hlavní článek skupiny: přednost má už přeložený, pak český, pak ten s výtahem, pak nejnovější.
+const rank = (x) => (x.why_cs ? 0 : 4) + (x.lang === "cs" ? 0 : 2) + (x.summary ? 0 : 1);
+unique.sort((a, b) => rank(a) - rank(b) || b.published.localeCompare(a.published));
+const items = [];
+const tk = new Map();
+for (const x of unique) {
+  const t = toks(x.title);
+  const main = items.find((p) => similar(t, tk.get(p)));
+  if (!main) {
+    items.push(x);
+    tk.set(x, t);
+    continue;
+  }
+  const also = new Map((main.also || []).map((a) => [a.url, a]));
+  for (const a of [{ source: x.source, url: x.url }, ...(x.also || [])]) if (a.url !== main.url) also.set(a.url, a);
+  main.also = [...also.values()].slice(0, 8);
+  if (x.published > main.published) main.published = x.published;
+  if (!main.img && x.img) main.img = x.img;
+}
+console.log(`Sloučeno ${unique.length - items.length} duplicitních zpráv o stejné události.`);
 items.sort((a, b) => b.published.localeCompare(a.published));
 items.length = Math.min(items.length, MAX_TOTAL);
 
