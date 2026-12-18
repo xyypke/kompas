@@ -42,7 +42,7 @@
     return new RegExp("(?<![\\p{L}\\p{N}])(?:" + parts.join("|") + ")(?![\\p{L}\\p{N}])", flags);
   };
   for (const g of GL) {
-    g.id = slug(g.t);
+    g.id = g.id || slug(g.t);
     g.ci = rx(g.a.filter((a) => !a.startsWith("=")), "iu");
     g.cs = rx(g.a.filter((a) => a.startsWith("=")).map((a) => a.slice(1)), "u");
   }

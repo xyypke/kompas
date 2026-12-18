@@ -7,7 +7,7 @@ Kompas každou hodinu sám stáhne zprávy z 37 českých i zahraničních zdroj
 - **Moje témata**: při první návštěvě si čtenář vybere, co ho zajímá. Pohled „Pro tebe“ pak ukazuje jen tato témata.
 - **„Nauč se“ u každé zprávy**: pod zprávou jsou pojmy z článku (např. *Halving*, *ETF*, *Inflace*). Po kliknutí se otevře krátké vysvětlení s příkladem z praxe a s dalšími aktuálními zprávami na stejné téma.
 - **Pojem dne, kvíz dne a pokrok**: každý den jeden nový pojem a tři kvízové otázky. Aplikace počítá, kolik dní v řadě čtenář kvíz splnil a kolik pojmů už zvládl (celkově i v každém tématu).
-- **Slovníček**: 56 pojmů ze všech témat na jednom místě.
+- **Slovníček**: 57 pojmů ze všech témat na jednom místě.
 - **Hledání, filtr „Jen česky“, uložené články a štítek „Nové“** u zpráv, které přibyly od minulé návštěvy.
 - **Překlad do češtiny (AI)**: s klíčem k Claude API se každý zahraniční článek (anglický, německý…) přeloží do přirozené češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“ a štítek „Pro začátečníky“.
 

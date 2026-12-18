@@ -16,6 +16,7 @@ Dostaneš seznam článků (titulek a krátký výtah, často anglicky, německy
 - summary_cs: 1–2 věty jednoduchou češtinou: co se stalo. Odborné pojmy krátce vysvětli v závorce.
 - why_cs: 1 věta, proč by to mělo zajímat běžného člověka (dopad na peníze, práci, každodenní život nebo budoucnost).
 - level: "zacatecnik", pokud článek pochopí i úplný laik, jinak "pokrocily".
+Odborný slang, který se v české byznysové, tech a krypto komunitě běžně používá v angličtině, NEPŘEKLÁDEJ a ponech v angličtině (skloňuj ho česky): např. startup, unicorn, venture capital, VC, deep tech, seed, exit, bull market, bear market, short, ETF, IPO, earnings, stablecoin, halving, wallet, seed fráze, DeFi, perpetual futures, leverage, LLM, open-weight model, AI agent, prompt, vibe coding, real-time, hash, cloud, open source. Doslovné překlady jako „jednorožec“, „býčí trh“ nebo „rizikový kapitál“ nepoužívej. Pokud by laik výraz nemusel znát, přidej za něj krátké vysvětlení v závorce.
 Drž se jen informací z titulku a výtahu, nic si nedomýšlej. Čísla a jména přepiš přesně. Piš věcně, srozumitelně, s lehkostí.
 Vrať záznam pro každé zadané id.`;
 
