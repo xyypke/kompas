@@ -201,13 +201,19 @@
     const re = rx(m.kw || [m.name], "iu");
     return S.items.filter((i) => re.test(titleOf(i) + " " + i.title)).sort((a, b) => score(b) - score(a)).slice(0, 5);
   };
+  const asOf = (m) => {
+    const d = new Date(m.time);
+    const day = d.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "numeric" });
+    if (m.via === "ECB") return `kurz ECB, ${day}`;
+    return Date.now() - d > 6 * 36e5 ? `poslední zavření: ${day}` : `stav ${ago(m.time)}`;
+  };
   const openMarket = (id) => {
     const m = S.markets.find((x) => x.id === id);
     if (!m) return;
     const g = GID[m.term];
     const lo = Math.min(...m.spark), hi = Math.max(...m.spark);
     const news = marketNews(m);
-    openSheet(`<p class="kick"><span class="dot" style="--c:${CAT.trhy.color}"></span><span class="cat">Trhy právě teď</span>${m.time ? `<span>stav ${esc(ago(m.time))}</span>` : ""}</p>
+    openSheet(`<p class="kick"><span class="dot" style="--c:${CAT.trhy.color}"></span><span class="cat">Trhy právě teď</span>${m.time ? `<span>${esc(asOf(m))}</span>` : ""}</p>
       <h2 id="sheetTitle">${esc(m.name)}</h2>
       <p class="mbig"><b>${price(m)}</b> <span class="${dir(m.chg)}">${pct(m.chg)} za den</span> <span class="${dir(m.chg1m)}">${pct(m.chg1m)} za měsíc</span></p>
       <div class="chart ${dir(m.chg1m)}">${spark(m.spark, 300, 110, true)}<span class="hi">max ${price({ ...m, price: hi })}</span><span class="lo">min ${price({ ...m, price: lo })}</span></div>
