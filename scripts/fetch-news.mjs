@@ -157,7 +157,7 @@ items.sort((a, b) => b.published.localeCompare(a.published));
 items.length = Math.min(items.length, MAX_TOTAL);
 
 // Trhy: aktuální hodnota, změna za den a za měsíc a průběh za měsíc. Vše zdarma a bez klíče:
-// krypto z Coinbase, kurzy koruny z ECB (přes Frankfurter), indexy a komodity ze Stooq; Yahoo Finance jako záloha.
+// krypto z Coinbase, kurzy koruny z ECB (přes Frankfurter), indexy a komodity z CNBC; Yahoo Finance jako záloha.
 const UA = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, type = "json") {
@@ -166,14 +166,14 @@ async function get(url, type = "json") {
   return type === "json" ? res.json() : res.text();
 }
 const ymd = (d) => d.toISOString().slice(0, 10);
-function toMarket(m, closesRaw, livePrice, time, via) {
+function toMarket(m, closesRaw, livePrice, time, via, prevClose) {
   const closes = (closesRaw || []).filter((x) => typeof x === "number" && x > 0).slice(-32);
   const price = livePrice ?? closes.at(-1);
   if (!price || closes.length < 3) throw new Error("málo dat");
   const round = (x) => Number(x.toPrecision(6));
   return {
     ...m, price: round(price), via,
-    chg: Number(((price / closes.at(-2) - 1) * 100).toFixed(2)),
+    chg: Number(((price / (prevClose || closes.at(-2)) - 1) * 100).toFixed(2)),
     chg1m: Number(((price / closes[0] - 1) * 100).toFixed(2)),
     spark: closes.map(round),
     time: time ? new Date(time).toISOString() : undefined,
@@ -193,12 +193,20 @@ const PROVIDERS = {
     const vals = days.map(([, r]) => (from === "EUR" ? r.CZK : r.CZK / r.USD));
     return toMarket(m, vals, undefined, days.length ? `${days.at(-1)[0]}T15:00:00Z` : undefined, "ECB");
   },
-  async stooq(m) {
-    const d2 = ymd(new Date()).replaceAll("-", ""), d1 = ymd(new Date(Date.now() - 32 * 864e5)).replaceAll("-", "");
-    const csv = await get(`https://stooq.com/q/d/l/?s=${encodeURIComponent(m.stooq)}&i=d&d1=${d1}&d2=${d2}`, "text");
-    const rows = csv.trim().split("\n").slice(1).map((l) => l.split(",")).filter((r) => /^\d{4}-/.test(r[0]));
-    if (!rows.length) throw new Error("žádná data");
-    return toMarket(m, rows.map((r) => Number(r[4])), undefined, `${rows.at(-1)[0]}T21:00:00Z`, "Stooq");
+  async cnbc(m) {
+    const t = (d) => ymd(d).replaceAll("-", "") + "000000";
+    const j = await get(`https://ts-api.cnbc.com/harmony/app/bars/${encodeURIComponent(m.cnbc)}/1D/${t(new Date(Date.now() - 33 * 864e5))}/${t(new Date(Date.now() + 864e5))}/adjusted/EST5EDT.json`);
+    const bars = j.barData?.priceBars || [];
+    const num = (v) => Number(String(v ?? "").replace(/,/g, ""));
+    const closes = bars.map((b) => num(b.close ?? b.last));
+    let live, prevClose;
+    try {
+      const q = await get(`https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(m.cnbc)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`);
+      const f = [q.FormattedQuoteResult?.FormattedQuote].flat()[0];
+      if (f?.last) { live = num(f.last); prevClose = num(f.previous_day_closing) || undefined; }
+    } catch {}
+    if (!bars.length) throw new Error(`žádná data (${JSON.stringify(j).slice(0, 120)})`);
+    return toMarket(m, closes, live, Number(bars.at(-1)?.tradeTimeinMills) || Date.now(), "CNBC", prevClose);
   },
   async yahoo(m) {
     for (const host of ["query1", "query2"]) {
@@ -211,7 +219,7 @@ const PROVIDERS = {
 };
 async function quote(m) {
   const errs = [];
-  for (const p of ["coinbase", "fx", "stooq", "yahoo"].filter((p) => m[p === "yahoo" ? "sym" : p])) {
+  for (const p of ["coinbase", "fx", "cnbc", "yahoo"].filter((p) => m[p === "yahoo" ? "sym" : p])) {
     try { return await PROVIDERS[p](m); } catch (e) { errs.push(`${p}: ${e.message}`); }
   }
   throw new Error(errs.join("; "));
