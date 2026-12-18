@@ -1,6 +1,6 @@
 # Kompas: zprávy, které tě i něco naučí
 
-Kompas každou hodinu sám stáhne zprávy z 21 zdrojů a roztřídí je do 7 témat: **akcie a trhy, krypto, technologie, umělá inteligence, ekonomika, věda a vesmír, startupy**. Ke každé zprávě najde odborné pojmy a vysvětlí je jednoduchou češtinou.
+Kompas každou hodinu sám stáhne zprávy z 37 českých i zahraničních zdrojů (BBC, Financial Times, MarketWatch, CoinDesk, TechCrunch, Wired, The Verge, Nature, New Scientist, Spiegel, heise, Sifted, CzechCrunch, Živě.cz a další) a roztřídí je do 7 témat: **akcie a trhy, krypto, technologie, umělá inteligence, ekonomika, věda a vesmír, startupy**. Ke každé zprávě najde odborné pojmy a vysvětlí je jednoduchou češtinou.
 
 ## Co umí
 
@@ -9,7 +9,7 @@ Kompas každou hodinu sám stáhne zprávy z 21 zdrojů a roztřídí je do 7 t�
 - **Pojem dne, kvíz dne a pokrok**: každý den jeden nový pojem a tři kvízové otázky. Aplikace počítá, kolik dní v řadě čtenář kvíz splnil a kolik pojmů už zvládl (celkově i v každém tématu).
 - **Slovníček**: 56 pojmů ze všech témat na jednom místě.
 - **Hledání, filtr „Jen česky“, uložené články a štítek „Nové“** u zpráv, které přibyly od minulé návštěvy.
-- **Volitelně AI**: s klíčem k Claude API se každý nový článek přeloží do češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“ a štítek „Pro začátečníky“.
+- **Překlad do češtiny (AI)**: s klíčem k Claude API se každý zahraniční článek (anglický, německý…) přeloží do přirozené češtiny, dostane shrnutí jednoduchou řečí, větu „Proč na tom záleží“ a štítek „Pro začátečníky“.
 
 Nastavení (vybraná témata, pokrok, uložené články) se ukládá jen v prohlížeči čtenáře. Aplikace nemá účty ani databázi, nic nesbírá a je zdarma.
 

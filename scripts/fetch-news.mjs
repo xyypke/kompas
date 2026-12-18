@@ -69,7 +69,9 @@ async function load(src) {
     .map((it) => {
       const url = normUrl(linkOf(it));
       const title = clean(txt(it.title));
-      const desc = clean(txt(it.description ?? it.summary ?? it["content:encoded"] ?? it.content ?? ""));
+      const desc = clean(txt(it.description ?? it.summary ?? it["content:encoded"] ?? it.content ?? ""))
+        .replace(/\s*Článek .* se nejdříve objevil na .*$/, "") // patička WordPressu (CzechCrunch)
+        .replace(/^Article URL:.*$/, ""); // Hacker News nemá výtah, jen odkazy
       const d = new Date(txt(it.pubDate ?? it.published ?? it.updated ?? it["dc:date"]));
       const published = isNaN(d) || d > now + 36e5 ? new Date(now).toISOString() : d.toISOString();
       return { id: idOf(url), title, summary: desc && desc !== title ? trim(desc) : "", url, source: src.name, category: src.category, lang: src.lang, published };

@@ -119,7 +119,7 @@
     const isNew = S.lastVisit && it.published > S.lastVisit;
     const en = it.lang !== "cs" && !it.title_cs;
     return `<article class="item${lead ? " lead" : ""}${S.read.has(it.id) ? " read" : ""}" data-id="${esc(it.id)}">
-      <p class="kick"><span class="dot" style="--c:${c.color}"></span><span class="cat">${esc(c.name)}</span><span>${esc(it.source)}</span><time datetime="${esc(it.published)}">${ago(it.published)}</time>${en ? '<abbr title="Článek je v angličtině">EN</abbr>' : ""}${isNew ? '<span class="new">Nové</span>' : ""}${it.level === "zacatecnik" ? '<span class="easy">Pro začátečníky</span>' : ""}</p>
+      <p class="kick"><span class="dot" style="--c:${c.color}"></span><span class="cat">${esc(c.name)}</span><span>${esc(it.source)}</span><time datetime="${esc(it.published)}">${ago(it.published)}</time>${en ? `<abbr title="Článek je v originálním jazyce">${esc(String(it.lang).toUpperCase())}</abbr>` : ""}${isNew ? '<span class="new">Nové</span>' : ""}${it.level === "zacatecnik" ? '<span class="easy">Pro začátečníky</span>' : ""}</p>
       <h2><a href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener" data-open>${esc(title)}</a></h2>
       ${sum ? `<p class="sum">${esc(sum)}</p>` : ""}
       ${it.why_cs ? `<p class="why"><b>Proč na tom záleží</b>${esc(it.why_cs)}</p>` : ""}
@@ -135,7 +135,14 @@
     $("#viewTitle").textContent = name;
     document.querySelector(".tools").hidden = v === "slovnicek";
     if (v === "slovnicek") return renderGlossary();
-    const xs = filtered();
+    let xs = filtered();
+    // Hlavní zpráva: z nejčerstvějších vybrat tu, ze které se čtenář nejvíc naučí.
+    if (!S.q && v !== "ulozene" && xs.length > 1) {
+      const top = xs.slice(0, 8);
+      const score = (i) => termsFor(i).length + (i.why_cs ? 1 : 0);
+      const lead = top.reduce((a, b) => (score(b) > score(a) ? b : a));
+      xs = [lead, ...xs.filter((i) => i !== lead)];
+    }
     const page = xs.slice(0, S.shown);
     let html = "";
     let last = "";
@@ -360,11 +367,10 @@
       const data = await res.json();
       S.data = data;
       S.items = (data.items || []).filter((i) => i && i.title && i.id);
-      if (data.sample) {
-        $("#banner").hidden = false;
-        $("#banner").textContent = "Ukázka: tyto zprávy jsou vzorová data pro náhled. Po spuštění na GitHubu se sem každou hodinu načtou skutečné zprávy ze zdrojů dole.";
-      }
-      $("#sources").innerHTML = "<b>Zdroje:</b> " + (data.sources || []).map((s) => `<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener" class="${s.ok ? "" : "off"}">${esc(s.name)}</a>`).join(" · ");
+      const note = data.sample ? "Ukázka: tyto zprávy jsou vzorová data pro náhled. Po spuštění na GitHubu se sem každou hodinu načtou skutečné zprávy ze zdrojů dole." : data.note;
+      $("#banner").hidden = !note;
+      $("#banner").textContent = note || "";
+      $("#sources").innerHTML = "<b>Zdroje:</b> " + (data.sources || []).map((s) => `<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener" class="${s.ok ? "" : "off"}"${s.ok ? "" : ' title="Při posledním stažení nedostupné"'}>${esc(s.name)}</a>`).join(" · ");
     } catch {
       $("#meta").textContent = "Zprávy se nepodařilo načíst. Zkus stránku obnovit.";
     }

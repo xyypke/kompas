@@ -11,8 +11,8 @@ const BATCH = 12;
 const FALLBACK = /^claude-(opus-5|fable-5|sonnet-5-5)/.test(MODEL);
 
 const SYSTEM = `Jsi redaktor české zpravodajské aplikace Kompas, která má čtenáře bavit a zároveň je něco naučit.
-Dostaneš seznam článků (titulek a krátký výtah, často anglicky). Pro každý článek vrať:
-- title_cs: výstižný český titulek, max. 110 znaků, bez clickbaitu.
+Dostaneš seznam článků (titulek a krátký výtah, často anglicky, německy nebo v jiném jazyce). Pro každý článek vrať:
+- title_cs: výstižný český titulek (přirozená čeština, žádný doslovný překlad), max. 110 znaků, bez clickbaitu.
 - summary_cs: 1–2 věty jednoduchou češtinou: co se stalo. Odborné pojmy krátce vysvětli v závorce.
 - why_cs: 1 věta, proč by to mělo zajímat běžného člověka (dopad na peníze, práci, každodenní život nebo budoucnost).
 - level: "zacatecnik", pokud článek pochopí i úplný laik, jinak "pokrocily".
